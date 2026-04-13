@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Construct | Interactive Profile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Scrollbar for internal containers if absolutely needed, though we aim for fit */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d6d3d1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e;
+        }
+
+        /* Chart Container Strict Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .nav-item.active {
+            background-color: #292524; /* stone-800 */
+            color: #ffffff;
+        }
+
+        .transition-fade {
+            transition: opacity 0.3s ease-in-out;
+        }
+        
+        /* Blueprint grid pattern background */
+        .bg-blueprint {
+            background-color: #fafaf9;
+            background-image: linear-gradient(#e7e5e4 1px, transparent 1px), linear-gradient(90deg, #e7e5e4 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Construction Orange accents -->
+    <!-- Application Structure Plan: 
+         - Layout: Fixed 100vh Flexbox container. Header (top), Footer (bottom), Main Content (grow).
+         - Main Content: Split grid. Left side for Text/Context, Right side for Visualization/Media.
+         - Navigation: Tabs that swap the 'Active View' state.
+         - Interactions: Hover effects on cards, Chart interactions for data drill-down, Tab switching.
+         - Reason: Non-scrollable constraint demands highly efficient use of space. A 'Dashboard' metaphor fits construction management perfectly.
+    -->
+    <!-- Visualization & Content Choices:
+         - Stats: Doughnut chart for Project Sectors (Inform).
+         - Safety: Bar chart for Safety Incidents vs Industry Average (Compare).
+         - Projects: Interactive Card Grid (Organize).
+         - NO SVG/Mermaid: All icons are CSS shapes or Unicode. All charts are Canvas (Chart.js).
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="h-screen w-screen overflow-hidden bg-stone-50 text-stone-800 flex flex-col selection:bg-orange-200">
+
+    <!-- 1. HEADER: Fixed Height (10vh) -->
+    <header class="h-[10vh] px-8 flex items-center justify-between border-b border-stone-200 bg-white z-20 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-orange-600 rounded-sm flex items-center justify-center text-white font-bold">A</div>
+            <h1 class="text-2xl font-bold tracking-tight">APEX<span class="text-stone-400 font-light">CONSTRUCT</span></h1>
+        </div>
+        
+        <nav class="flex gap-2 bg-stone-100 p-1 rounded-lg">
+            <button onclick="navigate('home')" id="nav-home" class="nav-item active px-6 py-2 rounded-md text-sm font-medium transition-all hover:bg-white hover:shadow-sm">Overview</button>
+            <button onclick="navigate('projects')" id="nav-projects" class="nav-item px-6 py-2 rounded-md text-sm font-medium transition-all hover:bg-white hover:shadow-sm text-stone-500 hover:text-stone-800">Projects</button>
+            <button onclick="navigate('data')" id="nav-data" class="nav-item px-6 py-2 rounded-md text-sm font-medium transition-all hover:bg-white hover:shadow-sm text-stone-500 hover:text-stone-800">Performance</button>
+            <button onclick="navigate('contact')" id="nav-contact" class="nav-item px-6 py-2 rounded-md text-sm font-medium transition-all hover:bg-white hover:shadow-sm text-stone-500 hover:text-stone-800">Contact</button>
+        </nav>
+
+        <button class="bg-stone-900 text-white px-5 py-2 rounded text-sm font-medium hover:bg-orange-600 transition-colors">
+            Client Portal
+        </button>
+    </header>
+
+    <!-- 2. MAIN CONTENT: Fixed Height (82vh) -->
+    <main id="main-container" class="flex-grow h-[82vh] w-full relative bg-blueprint p-6">
+        
+        <!-- DYNAMIC CONTENT WRAPPER -->
+        <div id="content-area" class="w-full h-full bg-white border border-stone-200 shadow-xl rounded-xl overflow-hidden flex transition-fade opacity-100">
+            <!-- Content injected via JS -->
+        </div>
+
+    </main>
+
+    <!-- 3. FOOTER: Fixed Height (8vh) -->
+    <footer class="h-[8vh] px-8 flex items-center justify-between bg-stone-900 text-stone-400 text-xs border-t border-stone-800 z-20">
+        <div class="flex items-center gap-6">
+            <span>&copy; 2024 Apex Construct Inc.</span>
+            <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                Operational Status: Normal
+            </span>
+        </div>
+        <div class="flex gap-6">
+            <a href="#" class="hover:text-white transition-colors">Privacy</a>
+            <a href="#" class="hover:text-white transition-colors">Terms</a>
+            <a href="#" class="hover:text-white transition-colors">Safety Policy</a>
+        </div>
+    </footer>
+
+    <!-- TEMPLATES (Hidden, used by JS) -->
+    <template id="tpl-home">
+        <div class="grid grid-cols-12 w-full h-full">
+            <!-- Left: Hero Text -->
+            <div class="col-span-5 p-12 flex flex-col justify-center bg-white z-10">
+                <span class="text-orange-600 font-bold tracking-widest text-xs mb-4 uppercase">Est. 2004 — Global Leaders</span>
+                <h2 class="text-5xl md:text-6xl font-display font-bold leading-tight mb-6 text-stone-900">
+                    Building <br>
+                    <span class="text-stone-300">Tomorrow's</span> <br>
+                    Infrastructure.
+                </h2>
+                <p class="text-stone-500 text-lg leading-relaxed mb-8 max-w-md">
+                    We specialize in high-complexity commercial and industrial construction. With a focus on sustainable materials and automated efficiency, Apex delivers where others compromise.
+                </p>
+                <div class="flex gap-4">
+                    <button onclick="navigate('projects')" class="px-8 py-3 bg-stone-900 text-white font-medium rounded hover:bg-orange-600 transition-colors">View Portfolio</button>
+                    <button onclick="navigate('data')" class="px-8 py-3 border border-stone-300 text-stone-600 font-medium rounded hover:border-stone-900 hover:text-stone-900 transition-colors">See Stats</button>
+                </div>
+            </div>
+            <!-- Right: Interactive Visual -->
+            <div class="col-span-7 bg-stone-100 relative overflow-hidden group">
+                <!-- Abstract Building Block Visualization (CSS Only) -->
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div class="grid grid-cols-3 gap-4 transform rotate-12 scale-125 opacity-50 group-hover:rotate-6 group-hover:scale-110 transition-transform duration-1000 ease-out">
+                        <div class="w-32 h-64 bg-stone-300 rounded-lg"></div>
+                        <div class="w-32 h-48 bg-stone-800 rounded-lg mt-16"></div>
+                        <div class="w-32 h-80 bg-orange-600 rounded-lg -mt-12"></div>
+                        <div class="w-32 h-56 bg-stone-400 rounded-lg"></div>
+                        <div class="w-32 h-72 bg-stone-200 rounded-lg mt-8"></div>
+                        <div class="w-32 h-40 bg-stone-900 rounded-lg"></div>
+                    </div>
+                </div>
+                <div class="absolute bottom-8 left-8 bg-white/90 backdrop-blur p-4 rounded-lg shadow-lg border border-stone-200 max-w-xs">
+                    <h4 class="font-bold text-stone-800">Latest Achievement</h4>
+                    <p class="text-xs text-stone-500 mt-1">Skyline Tower completed 3 months ahead of schedule with 0 safety incidents.</p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-projects">
+        <div class="grid grid-cols-12 w-full h-full">
+            <!-- Filter Sidebar -->
+            <div class="col-span-3 border-r border-stone-200 bg-stone-50 p-8 flex flex-col">
+                <h3 class="text-xl font-bold mb-6">Our Portfolio</h3>
+                <p class="text-sm text-stone-500 mb-8">Select a category to filter our 150+ completed projects across the globe.</p>
+                
+                <div class="space-y-2">
+                    <button onclick="filterProjects('all')" class="w-full text-left px-4 py-3 rounded bg-white border border-stone-200 font-medium text-stone-800 shadow-sm hover:border-orange-500 transition-colors active-filter ring-1 ring-orange-500" data-filter="all">All Projects</button>
+                    <button onclick="filterProjects('commercial')" class="w-full text-left px-4 py-3 rounded bg-transparent border border-transparent text-stone-500 hover:bg-stone-200 transition-colors" data-filter="commercial">Commercial</button>
+                    <button onclick="filterProjects('industrial')" class="w-full text-left px-4 py-3 rounded bg-transparent border border-transparent text-stone-500 hover:bg-stone-200 transition-colors" data-filter="industrial">Industrial</button>
+                    <button onclick="filterProjects('residential')" class="w-full text-left px-4 py-3 rounded bg-transparent border border-transparent text-stone-500 hover:bg-stone-200 transition-colors" data-filter="residential">Residential</button>
+                </div>
+
+                <div class="mt-auto bg-stone-200 rounded p-4">
+                    <div class="text-xs font-bold text-stone-500 uppercase mb-1">Total Valuation</div>
+                    <div class="text-2xl font-display font-bold text-stone-800">$4.2 Billion</div>
+                    <div class="text-xs text-stone-500">Accumulated project value</div>
+                </div>
+            </div>
+            
+            <!-- Project Grid -->
+            <div class="col-span-9 p-8 overflow-y-auto bg-white">
+                <div class="grid grid-cols-2 lg:grid-cols-3 gap-6" id="project-grid">
+                    <!-- Projects injected by JS -->
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-data">
+        <div class="grid grid-cols-12 w-full h-full">
+            <!-- Header Text -->
+            <div class="col-span-12 h-[15%] px-8 flex items-center justify-between border-b border-stone-100">
+                <div>
+                    <h3 class="text-2xl font-bold">Performance Analytics</h3>
+                    <p class="text-sm text-stone-500">Transparency in safety, efficiency, and material usage.</p>
+                </div>
+                <div class="flex gap-4">
+                     <div class="text-right">
+                        <div class="text-xs text-stone-400 uppercase">Safety Rating</div>
+                        <div class="text-xl font-bold text-green-600">99.8%</div>
+                    </div>
+                     <div class="text-right">
+                        <div class="text-xs text-stone-400 uppercase">On-Time</div>
+                        <div class="text-xl font-bold text-stone-800">96.5%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart 1: Sector Distribution -->
+            <div class="col-span-4 p-8 border-r border-stone-100 flex flex-col">
+                <h4 class="font-bold text-lg mb-2">Sector Focus</h4>
+                <p class="text-xs text-stone-500 mb-6">Breakdown of active contracts by industry type.</p>
+                <div class="flex-grow chart-container">
+                    <canvas id="chart-sectors"></canvas>
+                </div>
+                <div class="mt-4 text-center">
+                    <p class="text-sm bg-stone-100 p-2 rounded text-stone-600">Dominance in <span class="font-bold text-stone-800">Commercial</span> builds for Q4 2025.</p>
+                </div>
+            </div>
+
+            <!-- Chart 2: Safety vs Industry -->
+            <div class="col-span-5 p-8 border-r border-stone-100 flex flex-col">
+                <h4 class="font-bold text-lg mb-2">Safety Record</h4>
+                <p class="text-xs text-stone-500 mb-6">Incidents per 1,000 hours vs National Average.</p>
+                <div class="flex-grow chart-container">
+                    <canvas id="chart-safety"></canvas>
+                </div>
+            </div>
+
+            <!-- Stats/KPIs -->
+            <div class="col-span-3 bg-stone-50 p-8 flex flex-col gap-6 overflow-y-auto">
+                <h4 class="font-bold text-lg mb-2">Key Metrics</h4>
+                
+                <div class="bg-white p-4 rounded shadow-sm border border-stone-100">
+                    <div class="flex justify-between items-end mb-1">
+                        <span class="text-2xl font-bold">1,240</span>
+                        <span class="text-xs text-green-600 font-bold">↑ 12%</span>
+                    </div>
+                    <div class="text-xs text-stone-500">Employees Active</div>
+                </div>
+
+                <div class="bg-white p-4 rounded shadow-sm border border-stone-100">
+                    <div class="flex justify-between items-end mb-1">
+                        <span class="text-2xl font-bold">42</span>
+                        <span class="text-xs text-stone-400">Current</span>
+                    </div>
+                    <div class="text-xs text-stone-500">Active Sites</div>
+                </div>
+
+                <div class="bg-white p-4 rounded shadow-sm border border-stone-100">
+                    <div class="flex justify-between items-end mb-1">
+                        <span class="text-2xl font-bold">2.4M</span>
+                        <span class="text-xs text-green-600 font-bold">↓ 5%</span>
+                    </div>
+                    <div class="text-xs text-stone-500">Concrete Poured (Tons)</div>
+                </div>
+                
+                 <div class="bg-stone-800 p-4 rounded shadow-sm text-white mt-auto">
+                    <div class="font-bold text-sm mb-2">Sustainability Goal</div>
+                    <div class="w-full bg-stone-600 h-2 rounded-full mb-1">
+                        <div class="bg-orange-500 h-2 rounded-full" style="width: 75%"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-stone-400">
+                        <span>75% Recycled</span>
+                        <span>Target: 90%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-contact">
+        <div class="grid grid-cols-12 w-full h-full bg-stone-900 text-white">
+            <div class="col-span-6 p-12 flex flex-col justify-center border-r border-stone-800">
+                <h2 class="text-4xl font-display font-bold mb-6">Let's Build Together.</h2>
+                <p class="text-stone-400 mb-8 max-w-md">Ready to start your next project? Our team of engineers and architects is ready to assess your needs.</p>
+                
+                <div class="space-y-6">
+                    <div class="flex items-start gap-4">
+                        <div class="w-8 h-8 rounded bg-stone-800 flex items-center justify-center text-orange-500 font-bold">L</div>
+                        <div>
+                            <div class="font-bold">Headquarters</div>
+                            <div class="text-stone
